@@ -1,6 +1,10 @@
 #include <ctype.h>
 #include <stdio.h>
 #include <stdlib.h>
+#include <string.h>
+
+static const char *g_base_names[] = {"BINAIRE", "OCTALE", "DéCIMALE",
+                                     "HéXADéCIMALE"};
 
 int ft_show_menu(char *title)
 {
@@ -19,24 +23,17 @@ int ft_show_menu(char *title)
         scanf("%d", &choice);
         if (choice >= 0 && choice <= 4)
             break;
-        printf("Choisissez un nombre de 0 à 3 !\n");
+        printf("Choisissez un nombre de 0 à 4 !\n");
     }
     return choice;
 }
 
 long ft_power(int number, int power)
 {
-    int result = 0;
+    long result = 1;
 
-    if (power == 0)
-        return 1;
-
-    for (int i = 1; i <= power; i++)
-    {
-        if (result == 0)
-            result++;
+    for (int i = 0; i < power; i++)
         result *= number;
-    }
 
     return result;
 }
@@ -62,20 +59,12 @@ int correct_input(int base_type, long number)
         max_value = 1;
     else if (base_type == 1)
         max_value = 7;
-    else if (base_type == 2)
+    else
         max_value = 9;
 
     for (long i = number; i > 0; i /= 10)
-        if (base_type == 3)
-        {
-            if (!(correct_hex(i % 10)))
-                return 0;
-        }
-        else
-        {
-            if (i % 10 < min_value || i % 10 > max_value)
-                return 0;
-        }
+        if (i % 10 < min_value || i % 10 > max_value)
+            return 0;
     return 1;
 }
 
@@ -87,189 +76,256 @@ char dec_to_hex(int number)
         return (char)(number + 55);
 }
 
-long from_binary(int goal, long number, int write_on_screen)
+int hex_to_dec(char c)
+{
+    if (c >= '0' && c <= '9')
+        return c - '0';
+    return toupper((unsigned char)c) - 'A' + 10;
+}
+
+/* ------------------------------------------------------------------ */
+/* Petits outils : tout ce qui est renvoyé est alloué dynamiquement,   */
+/* c'est à l'appelant (conversion) de faire le free.                   */
+/* ------------------------------------------------------------------ */
+
+char *ft_strdup(const char *src)
+{
+    char *copy = calloc(strlen(src) + 1, sizeof(*copy));
+
+    if (copy)
+        strcpy(copy, src);
+    return copy;
+}
+
+char *long_to_str(long number)
+{
+    char *out = calloc(21, sizeof(*out));
+
+    if (out)
+        snprintf(out, 21, "%ld", number);
+    return out;
+}
+
+// Valeur décimale d'un nombre écrit dans la base donnée (ex : 101, 2 --> 5)
+long to_decimal(long number, int base)
 {
     long result = 0;
     int power = 0;
-    size_t table_size = 1;
 
-    if (write_on_screen)
-        printf("%ld en BINAIRE --> ", number);
-
-    switch (goal)
+    for (long i = number; i > 0; i /= 10)
     {
-        // Cas du binaire, dans ce cas on retourne le nombre tel quel
-    case 0:
-        printf("%ld en BINAIRE\n\n", number);
-        break;
-
-    // Cas de l'octale
-    case 1:
-        if (number == 0 && write_on_screen)
-        {
-            printf("0 en OCTALE\n");
-            break;
-        }
-        for (long i = number; i > 0; i /= 1000)
-        {
-            result += from_binary(2, i % 1000, 0) * ft_power(10, power);
-            power++;
-        }
-        printf("%ld en OCTALE\n\n", result);
-        break;
-
-    // Cas d'un décimal
-    case 2:
-        if (number == 0 && write_on_screen)
-        {
-            printf("0 en DéCIMALE\n");
-            break;
-        }
-        for (long i = number; i > 0; i /= 10)
-        {
-            result += (i % 10) * ft_power(2, power);
-            power++;
-        }
-        if (write_on_screen)
-            printf("%ld en DéCIMALE\n\n", result);
-        break;
-
-    // Cas d'un héxadécimale
-    case 3:
-        if (number == 0 && write_on_screen)
-        {
-            printf("0 en HéXADéCIMALE\n");
-            break;
-        }
-        for (long i = number; i % 10000 > 0; i /= 10000)
-        {
-            if (i == number)
-                continue;
-            table_size++;
-        }
-
-        char *result_hex = calloc(table_size, sizeof(*result_hex));
-        if (!result_hex)
-        {
-            printf("Une erreur s'est produite, pas assez d'espace RAM");
-            return 0;
-        }
-
-        int index = 0;
-        for (int i = number; i > 0; i /= 10000)
-        {
-            result_hex[index] = dec_to_hex(from_binary(2, i % 10000, 0));
-            index++;
-        }
-
-        for (int i = index; i >= 0; i--)
-            printf("%c", result_hex[i]);
-
-        printf(" en HéXADéCIMALE\n\n");
-        free(result_hex);
-        break;
-    default:
-        printf("Erreur inattendue lors de la conversion\n");
-        break;
+        result += (i % 10) * ft_power(base, power);
+        power++;
     }
     return result;
 }
 
-/*
-long from_octal(int goal, long number, int write_on_screen)
+// Transforme le tableau de chiffres (poids faible en premier) en chaîne,
+// puis libère le tableau.
+char *digits_to_str(int *digits, size_t size)
 {
-                long result = 0;
-                int power = 0;
+    char *out = calloc(size + 1, sizeof(*out));
 
-                if (write_on_screen)
-                                printf("%ld en OCTALE --> ", number);
+    if (out)
+        for (size_t k = 0; k < size; k++)
+            out[k] = dec_to_hex(digits[size - 1 - k]);
+    free(digits);
+    return out;
+}
 
-                switch (goal)
-                {
-
-                // Cas du binaire
-                case 0:
-                                printf("%ld en BINAIRE\n\n", number);
-                                break;
-
-                // Cas de l'octale, dans ce cas on retourne le nombre tel quel
-                case 1:
-                                printf("%ld en OCTALE\n\n", number);
-
-                // Cas d'un décimal
-                case 2:
-                                for (long i = number; i > 0; i /= 10)
-                                {
-                                                result += (i % 10) * ft_power(2,
-power); power++;
-                                }
-                                if (write_on_screen)
-                                                printf("%ld en DéCIMALE\n\n",
-result); break;
-
-                // Cas d'un héxadécimale
-                case 3:
-                                size_t table_size = 1;
-                                for (long i = number; i % 10000 > 0; i /= 10000)
-                                {
-                                                if (i == number)
-                                                                continue;
-                                                table_size++;
-                                }
-
-                                char *result_hex = calloc(table_size,
-sizeof(*result_hex)); if (!result_hex)
-                                {
-                                                printf("Une erreur s'est
-produite, pas assez d'espace RAM"); return 0;
-                                }
-                                int index = 0;
-                                for (int i = number; i > 0; i /= 10000)
-                                {
-                                                result_hex[index] =
-dec_to_hex(from_binary(2, i % 10000, 0)); index++;
-                                }
-
-                                for (int i = index; i >= 0; i--)
-                                {
-                                                printf("%c", result_hex[i]);
-                                }
-
-                                printf(" en HéXADéCIMALE\n\n");
-                                free(result_hex);
-                                break;
-                default:
-                                printf("Erreur inattendue lors de la
-conversion\n"); break;
-                }
-                return result;
-} */
-
-long from_decimal(int goal, lNULLng number, char *out)
+// Chaque chiffre de src (octal : size = 3, hexa : size = 4) devient
+// size bits. Les zéros inutiles au début sont enlevés.
+char *group_to_bin(const char *src, int size)
 {
-    long result = 0;
+    size_t len = strlen(src);
+    size_t k = 0;
+    size_t start = 0;
+    char *tmp = calloc(len * size + 1, sizeof(*tmp));
+    char *out;
+
+    if (!tmp)
+        return NULL;
+    for (size_t i = 0; i < len; i++)
+    {
+        int value = hex_to_dec(src[i]);
+
+        for (int b = size - 1; b >= 0; b--)
+            tmp[k++] = (char)((value / ft_power(2, b)) % 2 + '0');
+    }
+    while (tmp[start] == '0' && tmp[start + 1] != '\0')
+        start++;
+    out = ft_strdup(tmp + start);
+    free(tmp);
+    return out;
+}
+
+// On regroupe les bits de bin par paquets de size (octal : 3, hexa : 4)
+// en partant de la droite, et chaque paquet est converti en un chiffre.
+char *bin_to_group(const char *bin, int size)
+{
+    size_t len = strlen(bin);
+    size_t table_size = 0;
+    size_t index = 0;
+    char *out;
+
+    for (long i = (long)len; i > 0; i -= size)
+        table_size++;
+
+    out = calloc(table_size + 1, sizeof(*out));
+    if (!out)
+        return NULL;
+
+    for (long i = (long)len; i > 0; i -= size)
+    {
+        long package = 0;
+        long start = i - size;
+
+        if (start < 0)
+            start = 0;
+        for (long j = start; j < i; j++)
+        {
+            int chiffre = bin[j] - '0';
+            package = package * 10 + chiffre;
+        }
+
+        out[table_size - 1 - index] = dec_to_hex((int)to_decimal(package, 2));
+        index++;
+    }
+    return out;
+}
+
+/* ------------------------------------------------------------------ */
+/* Conversions : chacune renvoie le résultat (char * alloué) ou NULL.  */
+/* ------------------------------------------------------------------ */
+
+// number est un binaire écrit avec des 0 et des 1 (ex : 1101)
+char *from_binary(int goal, long number)
+{
+    char *bin = long_to_str(number);
+    char *result = NULL;
+
+    if (!bin)
+        return NULL;
+
+    switch (goal)
+    {
+    // Cas du binaire, dans ce cas on retourne le nombre tel quel
+    case 0:
+        result = ft_strdup(bin);
+        break;
+    // Cas de l'octale : on regroupe les bits 3 par 3
+    case 1:
+        result = bin_to_group(bin, 3);
+        break;
+    // Cas d'un décimal
+    case 2:
+        result = long_to_str(to_decimal(number, 2));
+        break;
+    // Cas d'un héxadécimale : on regroupe les bits 4 par 4
+    case 3:
+        result = bin_to_group(bin, 4);
+        break;
+    default:
+        break;
+    }
+
+    free(bin);
+    return result;
+}
+
+// number est un octal écrit avec des chiffres de 0 à 7 (ex : 1750)
+char *from_octal(int goal, long number)
+{
+    char *src = long_to_str(number);
+    char *bin = NULL;
+    char *result = NULL;
+
+    if (!src)
+        return NULL;
+
+    switch (goal)
+    {
+    // Cas du binaire : chaque chiffre devient 3 bits
+    case 0:
+        result = group_to_bin(src, 3);
+        break;
+    // Cas de l'octale, dans ce cas on retourne le nombre tel quel
+    case 1:
+        result = ft_strdup(src);
+        break;
+    // Cas d'un décimal
+    case 2:
+        result = long_to_str(to_decimal(number, 8));
+        break;
+    // Cas d'un héxadécimale : octal --> binaire --> hexa
+    case 3:
+        bin = group_to_bin(src, 3);
+        if (bin)
+            result = bin_to_group(bin, 4);
+        free(bin);
+        break;
+    default:
+        break;
+    }
+
+    free(src);
+    return result;
+}
+
+// str est un hexadécimal sous forme de chaîne (ex : 3E8)
+char *from_hexadecimal(int goal, char *str)
+{
+    char *bin = NULL;
+    char *result = NULL;
+
+    switch (goal)
+    {
+    // Cas du binaire : chaque chiffre devient 4 bits
+    case 0:
+        result = group_to_bin(str, 4);
+        break;
+    // Cas de l'octale : hexa --> binaire --> octal
+    case 1:
+        bin = group_to_bin(str, 4);
+        if (bin)
+            result = bin_to_group(bin, 3);
+        free(bin);
+        break;
+    // Cas d'un décimal
+    case 2:
+        result = long_to_str(strtol(str, NULL, 16));
+        break;
+    // Cas d'un héxadécimale, dans ce cas on retourne le nombre (en majuscules)
+    case 3:
+        result = ft_strdup(str);
+        for (size_t i = 0; result && result[i]; i++)
+            result[i] = (char)toupper((unsigned char)result[i]);
+        break;
+    default:
+        break;
+    }
+
+    return result;
+}
+
+char *from_decimal(int goal, long number)
+{
     int power = 0;
-    int cummulation = 0;
+    long cummulation = 0;
     size_t table_size = 1;
-    int *result_bin = NULL;
-    char *result_hex = NULL;
+    int *digits = NULL;
     int number_on_index = 1;
 
-    if (write_on_screen)
-        printf("%ld en DéCIMALE --> ", number);
+    // Cas d'un décimal (on retourne le nombre tel quel) ou du zéro
+    if (goal == 2 || number == 0)
+        return long_to_str(number);
 
     switch (goal)
     {
     // Cas du binaire
     case 0:
     {
-        if (number == 0 && write_on_screen)
-        {
-            printf("0 en BINAIRE\n");
-            break;
-        }
-
-        for (int i = number; i > 0; i -= cummulation)
+        for (long i = number; i > 0; i -= cummulation)
         {
             cummulation = 0;
             power = 0;
@@ -283,38 +339,23 @@ long from_decimal(int goal, lNULLng number, char *out)
             }
             if (i == number)
             {
-                result_bin = calloc(power + 1, sizeof(*result_bin));
-                if (!result_bin)
+                digits = calloc(power + 1, sizeof(*digits));
+                if (!digits)
                 {
                     printf("Une erreur s'est produite, pas assez d'espace RAM");
-                    return 0;
+                    return NULL;
                 }
 
                 table_size = power + 1;
             }
-            result_bin[power] = 1;
+            digits[power] = 1;
         }
-
-        if (write_on_screen)
-        {
-            for (int i = (int)table_size - 1; i >= 0; i--)
-                printf("%d", result_bin[i]);
-            printf(" en BINAIRE\n\n");
-            free(result_bin);
-            result_bin = NULL;
-        }
-        break;
+        return digits_to_str(digits, table_size);
     }
 
     // Cas de l'octale
     case 1:
     {
-        if (number == 0 && write_on_screen)
-        {
-            printf("0 en OCTALE\n");
-            break;
-        }
-
         for (long i = number; i > 0; i -= cummulation * number_on_index)
         {
             cummulation = 0;
@@ -337,50 +378,23 @@ long from_decimal(int goal, lNULLng number, char *out)
             }
             if (i == number)
             {
-                result_bin = calloc(power + 1, sizeof(*result_bin));
-                if (!result_bin)
+                digits = calloc(power + 1, sizeof(*digits));
+                if (!digits)
                 {
                     printf("Une erreur s'est produite, pas assez d'espace RAM");
-                    return 0;
+                    return NULL;
                 }
 
                 table_size = power + 1;
             }
-            result_bin[power] = number_on_index;
+            digits[power] = number_on_index;
         }
-
-        if (!write_on_screen)
-        {
-            free(result_bin);
-            result_bin = NULL;
-            break;
-        }
-
-        for (int i = (int)table_size - 1; i >= 0; i--)
-            printf("%d", result_bin[i]);
-
-        printf(" en OCTALE\n\n");
-        free(result_bin);
-        result_bin = NULL;
-        break;
-    }
-
-    // Cas d'un décimal, dans ce cas on retourne le nombre tel quel
-    case 2:
-    {
-        printf("%ld en DéCIMALE\n\n", number);
-        break;
+        return digits_to_str(digits, table_size);
     }
 
     // Cas d'un héxadécimale
     case 3:
     {
-        if (number == 0 && write_on_screen)
-        {
-            printf("0 en HéXADéCIMALE\n");
-            break;
-        }
-
         for (long i = number; i > 0; i -= cummulation * number_on_index)
         {
             cummulation = 0;
@@ -394,7 +408,7 @@ long from_decimal(int goal, lNULLng number, char *out)
                     power++;
                 else
                 {
-                    for (int j = 1; cummulation * j <= i && j <= 16; j++)
+                    for (int j = 1; cummulation * j <= i && j <= 15; j++)
                         number_on_index = j;
                 }
                 if (ft_power(16, power + 1) > i &&
@@ -403,125 +417,60 @@ long from_decimal(int goal, lNULLng number, char *out)
             }
             if (i == number)
             {
-                result_hex = calloc(power + 1, sizeof(*result_hex));
-                if (!result_hex)
+                digits = calloc(power + 1, sizeof(*digits));
+                if (!digits)
                 {
                     printf("Une erreur s'est produite, pas assez d'espace RAM");
-                    return 0;
+                    return NULL;
                 }
 
                 table_size = power + 1;
             }
-            result_hex[power] = dec_to_hex(number_on_index);
+            digits[power] = number_on_index;
         }
-
-        for (int i = (int)table_size - 1; i >= 0; i--)
-            printf("%c", result_hex[i]);
-
-        printf(" en HéXADéCIMALE\n\n");
-        free(result_hex);
-        result_hex = NULL;
-        break;
+        return digits_to_str(digits, table_size);
     }
     default:
-    {
-        printf("Erreur inattendue lors de la conversion\n");
+        break;
     }
-    }
-    return result;
+    return NULL;
 }
 
-long from_octal(int goal, long number, int write_on_screen)
+// Affichage du résultat, un seul endroit pour tout le programme
+void print_result(char *input, int start, char *out, int goal)
 {
-    long result = 0;
-    int power = 0;
-    int index = 0;
-    size_t table_size = 1;
-    int *result_bin = NULL;
-
-    if (write_on_screen)
-        printf("%ld en BINAIRE --> ", number);
-
-    switch (goal)
-    {
-    case 0:
-        if (number == 0 && write_on_screen)
-        {
-            printf("0 en HéXADéCIMALE\n");
-            break;
-        }
-        for (long i = number; i % 10 > 0; i /= 10)
-        {
-            if (i == number)
-                continue;
-            table_size++;
-        }
-
-        char *result_bin = calloc(table_size * 3, sizeof(*result_bin));
-        if (!result_bin)
-        {
-            printf("Une erreur s'est produite, pas assez d'espace RAM");
-            return 0;
-        }
-
-        for (long i = number; i % 10 > 0; i /= 10)
-        {
-            int res = from_decimal(0, i % 10, NULL);
-            int cpt = 3;
-            while (cpt > 0)
-            {
-                result_bin[index++] = res % 10;
-                res /= 10;
-                cpt--;
-            }
-        }
-
-        free(result_bin);
-        break;
-
-    case 1:
-        // Cas d'un octal, dans ce cas on retourne le nombre tel quel
-        {
-            printf("%ld en OCTALE\n\n", number);
-            break;
-        }
-    case 2:
-
-        break;
-    case 3:
-
-        break;
-
-    default:
-        break;
-    }
-
-    return result;
+    printf("\n----------------------------------------\n");
+    printf("  %s (%s)\n", input, g_base_names[start]);
+    printf("    -->  %s (%s)\n", out, g_base_names[goal]);
+    printf("----------------------------------------\n\n");
 }
 
 void conversion(int start, int goal)
 {
-    long number;
-    char number_hex[40];
+    long number = 0;
+    char input[40] = {0};
+    char *out = NULL;
     int correct = 0;
-
-    printf("Nombre à convertir : ");
-    if (start == 3)
-    {
-        int r;
-        while ((r = scanf("%39s", number_hex)) != 1)
-        {
-            if (r == EOF)
-                return;
-            printf("Erreur lors de la saisie.");
-        }
-    }
-    else
-        scanf("%ld", &number);
 
     do
     {
-        correct = correct_input(start, number);
+        printf("Nombre à convertir : ");
+        if (start == 3)
+        {
+            if (scanf("%39s", input) != 1)
+                return;
+            correct = 1;
+            for (int i = 0; input[i]; i++)
+                if (!correct_hex(input[i]))
+                    correct = 0;
+        }
+        else
+        {
+            if (scanf("%ld", &number) != 1)
+                return;
+            correct = correct_input(start, number);
+            snprintf(input, sizeof(input), "%ld", number);
+        }
         if (!correct)
             printf("Le nombre entré est incorrect, veuillez réessayer !\n");
     } while (!correct);
@@ -529,22 +478,29 @@ void conversion(int start, int goal)
     switch (start)
     {
     case 0:
-        from_binary(goal, number, 1);
+        out = from_binary(goal, number);
         break;
-
     case 1:
-        from_octal(goal, number, 1);
+        out = from_octal(goal, number);
         break;
-
     case 2:
-        from_decimal(goal, number, 1);
+        out = from_decimal(goal, number);
         break;
-    // case 3:
-    //     from_hexadecimal(goal);
-    //     break;
+    case 3:
+        out = from_hexadecimal(goal, input);
+        break;
     default:
-        printf("Erreur inattendue !\n");
+        break;
     }
+
+    if (!out)
+    {
+        printf("Erreur inattendue lors de la conversion\n");
+        return;
+    }
+
+    print_result(input, start, out, goal);
+    free(out);
 }
 
 int main(void)
