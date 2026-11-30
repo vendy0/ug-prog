@@ -83,6 +83,20 @@ int hex_to_dec(char c)
     return toupper((unsigned char)c) - 'A' + 10;
 }
 
+// Valeur décimale d'un hexadécimal écrit sous forme de chaîne (ex : "3E8")
+long hex_to_decimal(const char *str)
+{
+    long result = 0;
+    int power = 0;
+
+    for (long i = (long)strlen(str) - 1; i >= 0; i--)
+    {
+        result += hex_to_dec(str[i]) * ft_power(16, power);
+        power++;
+    }
+    return result;
+}
+
 /* ------------------------------------------------------------------ */
 /* Petits outils : tout ce qui est renvoyé est alloué dynamiquement,   */
 /* c'est à l'appelant (conversion) de faire le free.                   */
@@ -133,25 +147,30 @@ char *digits_to_str(int *digits, size_t size)
     return out;
 }
 
-// Chaque chiffre de src (octal : size = 3, hexa : size = 4) devient
-// size bits. Les zéros inutiles au début sont enlevés.
 char *group_to_bin(const char *src, int size)
 {
     size_t len = strlen(src);
-    size_t k = 0;
+    size_t index = len * size;
     size_t start = 0;
     char *tmp = calloc(len * size + 1, sizeof(*tmp));
     char *out;
 
     if (!tmp)
         return NULL;
-    for (size_t i = 0; i < len; i++)
+
+    for (long i = (long)len - 1; i >= 0; i--)
     {
         int value = hex_to_dec(src[i]);
+        int cpt = size;
 
-        for (int b = size - 1; b >= 0; b--)
-            tmp[k++] = (char)((value / ft_power(2, b)) % 2 + '0');
+        while (cpt > 0)
+        {
+            tmp[--index] = (char)(value % 2 + '0');
+            value /= 2;
+            cpt--;
+        }
     }
+
     while (tmp[start] == '0' && tmp[start + 1] != '\0')
         start++;
     out = ft_strdup(tmp + start);
@@ -293,7 +312,7 @@ char *from_hexadecimal(int goal, char *str)
         break;
     // Cas d'un décimal
     case 2:
-        result = long_to_str(strtol(str, NULL, 16));
+        result = long_to_str(hex_to_decimal(str));
         break;
     // Cas d'un héxadécimale, dans ce cas on retourne le nombre (en majuscules)
     case 3:
@@ -440,7 +459,7 @@ char *from_decimal(int goal, long number)
 void print_result(char *input, int start, char *out, int goal)
 {
     printf("\n----------------------------------------\n");
-    printf("  %s (%s)\n", input, g_base_names[start]);
+    printf("  %s (%s)", input, g_base_names[start]);
     printf("    -->  %s (%s)\n", out, g_base_names[goal]);
     printf("----------------------------------------\n\n");
 }
