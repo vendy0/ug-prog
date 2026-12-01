@@ -83,7 +83,7 @@ int hex_to_dec(char c)
     return toupper((unsigned char)c) - 'A' + 10;
 }
 
-// Valeur décimale d'un hexadécimal écrit sous forme de chaîne (ex : "3E8")
+// Hex string to decimal value
 long hex_to_decimal(const char *str)
 {
     long result = 0;
@@ -97,10 +97,7 @@ long hex_to_decimal(const char *str)
     return result;
 }
 
-/* ------------------------------------------------------------------ */
-/* Petits outils : tout ce qui est renvoyé est alloué dynamiquement,   */
-/* c'est à l'appelant (conversion) de faire le free.                   */
-/* ------------------------------------------------------------------ */
+/* Helpers: results are heap-allocated, the caller frees them */
 
 char *ft_strdup(const char *src)
 {
@@ -120,7 +117,7 @@ char *long_to_str(long number)
     return out;
 }
 
-// Valeur décimale d'un nombre écrit dans la base donnée (ex : 101, 2 --> 5)
+// Decimal value of a number written in the given base
 long to_decimal(long number, int base)
 {
     long result = 0;
@@ -134,8 +131,7 @@ long to_decimal(long number, int base)
     return result;
 }
 
-// Transforme le tableau de chiffres (poids faible en premier) en chaîne,
-// puis libère le tableau.
+// Digits array (lowest first) to string, frees the array
 char *digits_to_str(int *digits, size_t size)
 {
     char *out = calloc(size + 1, sizeof(*out));
@@ -178,8 +174,7 @@ char *group_to_bin(const char *src, int size)
     return out;
 }
 
-// On regroupe les bits de bin par paquets de size (octal : 3, hexa : 4)
-// en partant de la droite, et chaque paquet est converti en un chiffre.
+// Group bits from the right (3 for octal, 4 for hex)
 char *bin_to_group(const char *bin, int size)
 {
     size_t len = strlen(bin);
@@ -213,11 +208,9 @@ char *bin_to_group(const char *bin, int size)
     return out;
 }
 
-/* ------------------------------------------------------------------ */
-/* Conversions : chacune renvoie le résultat (char * alloué) ou NULL.  */
-/* ------------------------------------------------------------------ */
+/* Conversions: return a heap-allocated string, or NULL on error */
 
-// number est un binaire écrit avec des 0 et des 1 (ex : 1101)
+// number is a binary written with 0 and 1
 char *from_binary(int goal, long number)
 {
     char *bin = long_to_str(number);
@@ -228,19 +221,15 @@ char *from_binary(int goal, long number)
 
     switch (goal)
     {
-    // Cas du binaire, dans ce cas on retourne le nombre tel quel
     case 0:
         result = ft_strdup(bin);
         break;
-    // Cas de l'octale : on regroupe les bits 3 par 3
     case 1:
         result = bin_to_group(bin, 3);
         break;
-    // Cas d'un décimal
     case 2:
         result = long_to_str(to_decimal(number, 2));
         break;
-    // Cas d'un héxadécimale : on regroupe les bits 4 par 4
     case 3:
         result = bin_to_group(bin, 4);
         break;
@@ -252,7 +241,7 @@ char *from_binary(int goal, long number)
     return result;
 }
 
-// number est un octal écrit avec des chiffres de 0 à 7 (ex : 1750)
+// number is an octal written with digits 0 to 7
 char *from_octal(int goal, long number)
 {
     char *src = long_to_str(number);
@@ -264,19 +253,15 @@ char *from_octal(int goal, long number)
 
     switch (goal)
     {
-    // Cas du binaire : chaque chiffre devient 3 bits
     case 0:
         result = group_to_bin(src, 3);
         break;
-    // Cas de l'octale, dans ce cas on retourne le nombre tel quel
     case 1:
         result = ft_strdup(src);
         break;
-    // Cas d'un décimal
     case 2:
         result = long_to_str(to_decimal(number, 8));
         break;
-    // Cas d'un héxadécimale : octal --> binaire --> hexa
     case 3:
         bin = group_to_bin(src, 3);
         if (bin)
@@ -291,7 +276,7 @@ char *from_octal(int goal, long number)
     return result;
 }
 
-// str est un hexadécimal sous forme de chaîne (ex : 3E8)
+// str is a hexadecimal string
 char *from_hexadecimal(int goal, char *str)
 {
     char *bin = NULL;
@@ -299,22 +284,18 @@ char *from_hexadecimal(int goal, char *str)
 
     switch (goal)
     {
-    // Cas du binaire : chaque chiffre devient 4 bits
     case 0:
         result = group_to_bin(str, 4);
         break;
-    // Cas de l'octale : hexa --> binaire --> octal
     case 1:
         bin = group_to_bin(str, 4);
         if (bin)
             result = bin_to_group(bin, 3);
         free(bin);
         break;
-    // Cas d'un décimal
     case 2:
         result = long_to_str(hex_to_decimal(str));
         break;
-    // Cas d'un héxadécimale, dans ce cas on retourne le nombre (en majuscules)
     case 3:
         result = ft_strdup(str);
         for (size_t i = 0; result && result[i]; i++)
@@ -335,13 +316,12 @@ char *from_decimal(int goal, long number)
     int *digits = NULL;
     int number_on_index = 1;
 
-    // Cas d'un décimal (on retourne le nombre tel quel) ou du zéro
+    // Decimal target or zero: return the number as is
     if (goal == 2 || number == 0)
         return long_to_str(number);
 
     switch (goal)
     {
-    // Cas du binaire
     case 0:
     {
         for (long i = number; i > 0; i -= cummulation)
@@ -372,7 +352,6 @@ char *from_decimal(int goal, long number)
         return digits_to_str(digits, table_size);
     }
 
-    // Cas de l'octale
     case 1:
     {
         for (long i = number; i > 0; i -= cummulation * number_on_index)
@@ -411,7 +390,6 @@ char *from_decimal(int goal, long number)
         return digits_to_str(digits, table_size);
     }
 
-    // Cas d'un héxadécimale
     case 3:
     {
         for (long i = number; i > 0; i -= cummulation * number_on_index)
@@ -455,13 +433,11 @@ char *from_decimal(int goal, long number)
     return NULL;
 }
 
-// Affichage du résultat, un seul endroit pour tout le programme
+// Prints the result
 void print_result(char *input, int start, char *out, int goal)
 {
-    printf("\n----------------------------------------\n");
-    printf("  %s (%s)", input, g_base_names[start]);
-    printf("    -->  %s (%s)\n", out, g_base_names[goal]);
-    printf("----------------------------------------\n\n");
+    printf("%s (%s) --> ", input, g_base_names[start]);
+    printf("%s (%s)\n\n", out, g_base_names[goal]);
 }
 
 void conversion(int start, int goal)
