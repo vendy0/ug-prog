@@ -1,51 +1,22 @@
-#include <stdio.h>
-
-void ft_print_int_tab(char tab[], int size)
-{
-    if (size <= 0)
-        return;
-
-    for (int i = 0; i < size; i++)
-    {
-        printf("%c", tab[i]);
-        if (i == size - 1)
-            printf("\n");
-    }
-}
-
-int ft_strlen(char *str)
-{
-    int result = 0;
-
-    while (str[result] != '\0')
-        result++;
-    return result;
-}
-
 char *ft_substr(char *str, int start, int length)
 {
-    char *result;
-    int index = 0;
+    static char dest[4096];
+    int len = 0, i = 0;
 
-    length = length < 0 ? 0 : length;
-    start = start < 0 ? 0 : start;
-
-    for (int i = start; i < start + length; i++)
-    {
-        if (str[i] == '\0')
-            break;
-        result[index++] = str[i];
-    }
-    result[index] = '\0';
-    return result;
-}
-
-int main(void)
-{
-    char src[] = "J’aime les poney";
-    char *r = ft_substr(src, 11, 5);
-
-    ft_print_int_tab(r, ft_strlen(r));
-
-    return 0;
+    if (!str)
+        return dest[0] = '\0', dest;
+    while (str[len])
+        len++;
+    if (start < 0)
+        start = 0;
+    if (start >= len || length <= 0)
+        length = 0;
+    else if (length > len - start)
+        length = len - start;
+    if (length > 4095)
+        length = 4095;
+    while (i < length)
+        dest[i] = str[start + i], i++;
+    dest[i] = '\0';
+    return dest;
 }
