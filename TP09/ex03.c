@@ -2,18 +2,19 @@
 
 void ft_sort_tab(char **tab, int size)
 {
-    int i = 0;
-    int j, k;
+    int i;
+    int j;
+    int k;
     char *temp;
 
-    while (i < size)
+    i = -1;
+    while (++i < size)
     {
-        j = 0;
-        while (j < size - 1 - i)
+        j = -1;
+        while (++j < size - 1 - i)
         {
             k = 0;
-            while (tab[j][k] != '\0' && tab[j + 1][k] != '\0' &&
-                   tab[j][k] == tab[j + 1][k])
+            while (tab[j][k] && tab[j][k] == tab[j + 1][k])
                 k++;
             if (tab[j][k] > tab[j + 1][k])
             {
@@ -21,13 +22,11 @@ void ft_sort_tab(char **tab, int size)
                 tab[j] = tab[j + 1];
                 tab[j + 1] = temp;
             }
-            j++;
         }
-        i++;
     }
 }
 
-static void ft_putstr_nl(char *str)
+void ft_putstr_nl(char *str)
 {
     int i;
 
