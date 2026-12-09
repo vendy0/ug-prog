@@ -1,7 +1,11 @@
 NAME	= customLib.a
 CC		= gcc
 CFLAGS	= -Wall -Wextra -Werror -I includes
-FILES	= custom_putchar.c custom_strcmp.c custom_strlen.c custom_putstr.c custom_swap.c
+FILES	= 	custom_putchar.c \
+			custom_strcmp.c \
+			custom_strlen.c \
+			custom_putstr.c \
+			custom_swap.c
 SRCS	= $(addprefix srcs/, $(FILES))
 OBJS	= $(SRCS:.c=.o)
 

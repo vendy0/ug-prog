@@ -1,4 +1,3 @@
-for f in srcs/custom_*.c; do
-    gcc -Wall -Wextra -Werror -c $f -o ${f%.c}.o
-done
-ar rcs customLib.a srcs/custom_*.o
+cd srcs
+gcc -Wall -Wextra -Werror -c custom_*.c
+ar rcs ../customLib.a custom_*.o
