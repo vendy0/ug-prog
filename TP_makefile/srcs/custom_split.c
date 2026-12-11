@@ -1,4 +1,3 @@
-#include <stdio.h>
 #include <stdlib.h>
 
 int ft_get_index(char *tab, char search)
