@@ -86,20 +86,3 @@ char **custom_split(char *str, char *charset)
     ft_find_copy(split_table, str, charset);
     return split_table;
 }
-
-int main(void)
-{
-    char *str = "Bonjour M. Naider";
-    char *charset = " ";
-    char **res = custom_split(str, charset);
-
-    if (!res)
-        return 1;
-    for (int i = 0; res[i] != NULL; i++)
-    {
-        printf("%s\n", res[i]);
-        free(res[i]);
-    }
-    free(res);
-    return 0;
-}
