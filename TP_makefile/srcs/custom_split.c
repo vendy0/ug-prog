@@ -69,9 +69,9 @@ void ft_find_copy(char **split_table, char *str, char *charset)
             len = 0;
         }
     }
-    if (len != 0) // dernier mot
+    if (len != 0)
         ft_copy(split_table, str, index, len, group_index++);
-    split_table[group_index] = NULL; // fin du tableau
+    split_table[group_index] = NULL;
 }
 
 char **custom_split(char *str, char *charset)
