@@ -1,11 +1,20 @@
 int ft_super_fibonacci(int index)
 {
-    if (index < 0)
-        return -1;
-    else if (index == 0)
-        return 0;
-    else if (index == 1)
-        return 1;
+    int prev, curr, next, i;
 
-    return ft_fibonacci(index - 1) + ft_fibonacci(index - 2);
+    if (index < 0 || index > 46)
+        return (-1);
+    if (index == 0)
+        return (0);
+    prev = 0;
+    curr = 1;
+    i = 2;
+    while (i <= index)
+    {
+        next = prev + curr;
+        prev = curr;
+        curr = next;
+        i++;
+    }
+    return curr;
 }

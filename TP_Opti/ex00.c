@@ -1,8 +1,14 @@
+// #include <stdio.h>
+
 int ft_super_cumulative(int number)
 {
-    int sum = 0;
-
-    for (int i = 1; i <= number; i++)
-        sum += i;
-    return sum;
+    return ((long)number * ((long)number + 1)) / 2;
 }
+
+/*
+int main(void)
+{
+    printf("%d\n", ft_super_cumulative(65535));
+    return 0;
+}
+ */
