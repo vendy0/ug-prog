@@ -1,19 +1,20 @@
-NAME	= bsq
-CC		= gcc
-CFLAGS	= -Wall -Wextra -Werror -I includes
-# FILES	= 	custom_putchar.c \
+NAME		= bsq
+CC			= gcc
+CFLAGS		= -Wall -Wextra -Werror
+FILENAME	= srcs/main.c
+# FILES		= 	custom_putchar.c \
 # 			custom_strcmp.c \
 # 			custom_strlen.c \
 # 			custom_putstr.c \
 # 			custom_swap.c
 
 SRCS = $(wildcard srcs/*.c)
-OBJS	= $(SRCS:.c=.o)
+# OBJS	= $(SRCS:.c=.o)
 
 all: $(NAME)
 
-$(NAME): $(OBJ)
-	$(CC) $(CFLAGS) $(OBJ) -o $(NAME)
+$(NAME):
+	$(CC) $(CFLAGS) $(FILENAME) -o $(NAME)
 
 %.o: %.c
 	$(CC) $(CFLAGS) -c $< -o $@

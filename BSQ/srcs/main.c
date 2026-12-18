@@ -12,8 +12,106 @@ typedef struct struct_datas
     char plein;
     long rows;
     long cols;
+    long last_row_coord;
+    long last_col_coord;
+    long side;
     long header;
+    long larger_side;
 } type_datas;
+
+void put_nbr(int nbr)
+{
+    char digit;
+
+    if (nbr >= 10)
+        put_nbr(nbr / 10);
+    digit = '0' + nbr % 10;
+    write(1, &digit, 1);
+}
+
+void print_table(int *table, long rows, long cols)
+{
+    long r;
+    long c;
+
+    r = 0;
+    while (r < rows)
+    {
+        c = 0;
+        while (c < cols)
+        {
+            put_nbr(table[r * cols + c]);
+            write(1, " ", 1);
+            c++;
+        }
+        write(1, "\n", 1);
+        r++;
+    }
+}
+
+int *create_table(type_datas *datas)
+{
+    int *table;
+
+    table = malloc(datas->rows * datas->cols * sizeof(int));
+    return table;
+}
+
+int min_of_three(int a, int b, int c)
+{
+    int min = a;
+
+    if (b < min)
+        min = b;
+    if (c < min)
+        min = c;
+
+    return min;
+}
+int fillit(type_datas *datas)
+{
+    int *table = create_table(datas);
+    long c, r = 0;
+    int el, left, top, top_left;
+    int header = datas->header;
+    datas->side = 0;
+
+    if (table == NULL)
+        return -1;
+    while (r < datas->rows)
+    {
+        c = 0;
+        while (c < datas->cols)
+        {
+            if (datas->buffer[header + (datas->cols + 1) * r + c] ==
+                datas->obstacle)
+                el = 0;
+            else if (r == 0 || c == 0)
+                el = 1;
+            else
+            {
+                left = table[datas->cols * r + (c - 1)];
+                top = table[datas->cols * (r - 1) + c];
+                top_left = table[datas->cols * (r - 1) + (c - 1)];
+                el = min_of_three(left, top, top_left) + 1;
+            }
+            if (el > datas->side)
+            {
+                datas->side = el;
+                datas->last_col_coord = c;
+                datas->last_row_coord = r;
+            }
+            table[datas->cols * r + c] = el;
+            c++;
+        }
+        r++;
+    }
+
+    print_table(table, datas->rows, datas->cols);
+    free(table);
+
+    return 0;
+}
 
 int is_digit(char character)
 {
@@ -141,6 +239,7 @@ int count_fd(int fd)
     }
     if (valide == 0)
         write(1, datas.buffer + datas.header, datas.bytes - datas.header);
+    fillit(&datas);
     free(datas.buffer);
     return valide;
 }
