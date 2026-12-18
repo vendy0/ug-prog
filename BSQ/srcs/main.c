@@ -19,6 +19,24 @@ typedef struct struct_datas
     long larger_side;
 } type_datas;
 
+void fill_square(type_datas *datas)
+{
+    long r = datas->last_row_coord - datas->side + 1;
+    long c, index;
+
+    while (r <= datas->last_row_coord)
+    {
+        c = datas->last_col_coord - datas->side + 1;
+        while (c <= datas->last_col_coord)
+        {
+            index = datas->header + r * (datas->cols + 1) + c;
+            datas->buffer[index] = datas->plein;
+            c++;
+        }
+        r++;
+    }
+}
+
 void put_nbr(int nbr)
 {
     char digit;
@@ -27,26 +45,6 @@ void put_nbr(int nbr)
         put_nbr(nbr / 10);
     digit = '0' + nbr % 10;
     write(1, &digit, 1);
-}
-
-void print_table(int *table, long rows, long cols)
-{
-    long r;
-    long c;
-
-    r = 0;
-    while (r < rows)
-    {
-        c = 0;
-        while (c < cols)
-        {
-            put_nbr(table[r * cols + c]);
-            write(1, " ", 1);
-            c++;
-        }
-        write(1, "\n", 1);
-        r++;
-    }
 }
 
 int *create_table(type_datas *datas)
@@ -107,9 +105,8 @@ int fillit(type_datas *datas)
         r++;
     }
 
-    print_table(table, datas->rows, datas->cols);
     free(table);
-
+    fill_square(datas);
     return 0;
 }
 
@@ -237,9 +234,12 @@ int count_fd(int fd)
         if (number != -1 && check_lines(&datas) == number)
             valide = 0;
     }
+    if (valide == 0 && fillit(&datas) == -1)
+        valide = -1;
+
     if (valide == 0)
         write(1, datas.buffer + datas.header, datas.bytes - datas.header);
-    fillit(&datas);
+
     free(datas.buffer);
     return valide;
 }
